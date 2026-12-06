@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Settings, Eye, EyeOff, ScanLine, ArrowDown, ArrowUp, ArrowUpDown, Calendar, PieChart, TrendingUp } from "lucide-react";
 import { useTransactions, totals, fmt, MONTHS, type Tx, type TxType } from "@/lib/store";
 import { AddSheet } from "@/components/AddSheet";
+import { MonthPicker } from "@/components/MonthPicker";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Pulsar — Pul hisobchisi" }, { name: "description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }] }),
@@ -28,14 +29,19 @@ function Home() {
   const { txs, add } = useTransactions();
   const [hidden, setHidden] = useState(false);
   const [sheet, setSheet] = useState<TxType | null>(null);
-  const t = totals(txs);
-  const balance = t.income - t.expense - t.saving;
   const now = new Date();
+  const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const [picker, setPicker] = useState(false);
+  const monthKey = `${month.y}-${String(month.m + 1).padStart(2, "0")}`;
+  const all = totals(txs);
+  const balance = all.income - all.expense - all.saving;
+  const monthTxs = useMemo(() => txs.filter((x) => x.date.startsWith(monthKey)), [txs, monthKey]);
+  const t = totals(monthTxs);
   const groups = useMemo(() => {
     const m = new Map<string, Tx[]>();
-    [...txs].sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => m.set(x.date, [...(m.get(x.date) ?? []), x]));
+    [...monthTxs].sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => m.set(x.date, [...(m.get(x.date) ?? []), x]));
     return [...m.entries()];
-  }, [txs]);
+  }, [monthTxs]);
   const sum = t.income + t.expense + t.saving + t.debt || 1;
   const segs = [
     { v: t.income, c: "var(--income)" }, { v: t.expense, c: "var(--expense)" },
@@ -68,9 +74,9 @@ function Home() {
       </header>
 
       <div className="-mt-4 flex justify-center">
-        <span className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-md">
-          <Calendar className="h-4 w-4" /> {now.getFullYear()}, {MONTHS[now.getMonth()]}
-        </span>
+        <button onClick={() => setPicker(true)} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-md">
+          <Calendar className="h-4 w-4" /> {month.y}, {MONTHS[month.m]}
+        </button>
       </div>
 
       <section className="mx-3 mt-5 rounded-3xl bg-card p-5">
@@ -115,6 +121,8 @@ function Home() {
         </section>
       ))}
 
+      {groups.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu oyda o'tkazmalar yo'q</p>}
+      {picker && <MonthPicker value={month} onClose={() => setPicker(false)} onChange={setMonth} />}
       {sheet && <AddSheet initial={sheet} onClose={() => setSheet(null)} onSave={add} />}
     </div>
   );
