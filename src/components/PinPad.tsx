@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Delete, Lock } from "lucide-react";
 
 export function PinPad({ title, subtitle, error, onComplete, onCancel }: {
-  title: string; subtitle?: string; error?: string; onComplete: (pin: string) => void; onCancel?: () => void;
+  title: string; subtitle?: string; error?: string | undefined; onComplete: (pin: string) => void; onCancel?: () => void;
 }) {
   const [pin, setPin] = useState("");
   useEffect(() => { if (error) setPin(""); }, [error]);
