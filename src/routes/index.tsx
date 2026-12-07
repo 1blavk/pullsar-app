@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Settings, Eye, EyeOff, ScanLine, ArrowDown, ArrowUp, ArrowUpDown, Calendar, PieChart, TrendingUp } from "lucide-react";
-import { useTransactions, totals, fmt, MONTHS, type Tx, type TxType } from "@/lib/store";
+import { Settings, Eye, EyeOff, ScanLine, ArrowDown, ArrowUp, ArrowUpDown, Calendar, PieChart, TrendingUp, Package } from "lucide-react";
+import { useTransactions, totals, fmt, MONTHS, type TxType } from "@/lib/store";
+import { CAT_ICON } from "@/lib/tx-ui";
 import { AddSheet } from "@/components/AddSheet";
 import { MonthPicker } from "@/components/MonthPicker";
 
@@ -9,21 +10,6 @@ export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Pulsar — Pul hisobchisi" }, { name: "description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }] }),
   component: Home,
 });
-
-const TYPE_STYLE: Record<TxType, { bg: string; icon: typeof ArrowUp; text: string; sign: string }> = {
-  income: { bg: "bg-income", icon: ArrowDown, text: "text-income", sign: "+" },
-  expense: { bg: "bg-expense", icon: ArrowUp, text: "text-expense", sign: "-" },
-  saving: { bg: "bg-saving", icon: ArrowUpDown, text: "text-saving", sign: "+" },
-  debt: { bg: "bg-debt", icon: ArrowUp, text: "text-debt", sign: "-" },
-};
-
-function dayLabel(date: string) {
-  const t = new Date(); const y = new Date(); y.setDate(t.getDate() - 1);
-  if (date === t.toISOString().slice(0, 10)) return "Bugungi o'tkazmalar";
-  if (date === y.toISOString().slice(0, 10)) return "Kecha";
-  const d = new Date(date);
-  return `${d.getDate()}-${MONTHS[d.getMonth()] ?? ""}`;
-}
 
 function Home() {
   const { txs, add } = useTransactions();
@@ -37,11 +23,12 @@ function Home() {
   const balance = all.income - all.expense - all.saving;
   const monthTxs = useMemo(() => txs.filter((x) => x.date.startsWith(monthKey)), [txs, monthKey]);
   const t = totals(monthTxs);
-  const groups = useMemo(() => {
-    const m = new Map<string, Tx[]>();
-    [...monthTxs].sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => m.set(x.date, [...(m.get(x.date) ?? []), x]));
-    return [...m.entries()];
+  const cats = useMemo(() => {
+    const m = new Map<string, number>();
+    monthTxs.filter((x) => x.type === "expense").forEach((x) => m.set(x.category, (m.get(x.category) ?? 0) + x.amount));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [monthTxs]);
+  const max = cats[0]?.[1] ?? 1;
   const sum = t.income + t.expense + t.saving + t.debt || 1;
   const segs = [
     { v: t.income, c: "var(--income)" }, { v: t.expense, c: "var(--expense)" },
@@ -103,25 +90,22 @@ function Home() {
         ))}
       </section>
 
-      {groups.map(([date, list]) => (
-        <section key={date} className="mt-5">
-          <h3 className="mb-2 px-5 text-sm text-muted-foreground">{dayLabel(date)}</h3>
-          <div className="mx-3 divide-y rounded-2xl bg-card px-4">
-            {list.map((x) => {
-              const s = TYPE_STYLE[x.type]; const I = s.icon;
-              return (
-                <div key={x.id} className="flex items-center gap-3 py-3">
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${s.bg} text-primary-foreground`}><I className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{x.category}</span>
-                  <span className="text-sm font-medium">{hidden ? "•••" : `${s.sign}${fmt(x.amount)}`}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      <h3 className="mb-2 mt-5 px-5 text-sm text-muted-foreground">Harajatlar bo'yicha</h3>
+      <div className="mx-3 divide-y rounded-2xl bg-card px-4">
+        {cats.map(([c, v]) => {
+          const ic = CAT_ICON[c] ?? { I: Package, bg: "bg-muted-foreground" }; const pct = (v / max) * 100;
+          return (
+            <div key={c} className="flex items-center gap-3 py-3">
+              <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${ic.bg} text-primary-foreground`}><ic.I className="h-5 w-5" /></span>
+              <span className="flex-1 text-sm font-medium">{c}</span>
+              <span className="text-sm font-semibold">{hidden ? "•••" : fmt(v)}</span>
+              <span className="h-7 w-7 rounded-full" style={{ background: `conic-gradient(var(--expense) ${pct}%, var(--muted) 0)` }} />
+            </div>
+          );
+        })}
+      </div>
 
-      {groups.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu oyda o'tkazmalar yo'q</p>}
+      {cats.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu oyda harajatlar yo'q</p>}
       {picker && <MonthPicker value={month} onClose={() => setPicker(false)} onChange={setMonth} />}
       {sheet && <AddSheet initial={sheet} onClose={() => setSheet(null)} onSave={add} />}
     </div>
