@@ -6,7 +6,7 @@ import { LogOut, User, FileText, PiggyBank, Globe, DollarSign, Vibrate, Lock, Cl
 import { PageHeader } from "@/components/PageHeader";
 
 export const Route = createFileRoute("/settings")({
-  head: () => ({ meta: [{ title: "Sozlamalar — Pulsar" }, { name: "description", content: "Pulsar sozlamalari." }] }),
+  head: () => ({ meta: [{ title: "Sozlamalar — Pulsar" }, { name: "description", content: "Pulsar sozlamalari." }, { property: "og:title", content: "Sozlamalar — Pulsar" }, { property: "og:description", content: "Pulsar sozlamalari." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 

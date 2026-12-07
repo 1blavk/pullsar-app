@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep month boundaries and swipe interpretation in the shared browser-safe month-navigation module so the overview and month picker enforce the same current-month limit.

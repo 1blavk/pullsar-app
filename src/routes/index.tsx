@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Settings, Eye, EyeOff, ScanLine, ArrowDown, ArrowUp, ArrowUpDown, Calendar, PieChart, TrendingUp, Package } from "lucide-react";
 import { useTransactions, totals, fmt, MONTHS, type TxType } from "@/lib/store";
 import { CAT_ICON } from "@/lib/tx-ui";
 import { AddSheet } from "@/components/AddSheet";
 import { MonthPicker } from "@/components/MonthPicker";
+import { isFutureMonth, moveMonth, swipeMonthOffset } from "@/lib/month-navigation";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Pulsar — Pul hisobchisi" }, { name: "description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }] }),
+  head: () => ({ meta: [{ title: "Pulsar — Pul hisobchisi" }, { name: "description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }, { property: "og:title", content: "Pulsar — Pul hisobchisi" }, { property: "og:description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Home,
 });
 
@@ -18,6 +19,8 @@ function Home() {
   const now = new Date();
   const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [picker, setPicker] = useState(false);
+  const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const didSwipe = useRef(false);
   const monthKey = `${month.y}-${String(month.m + 1).padStart(2, "0")}`;
   const all = totals(txs);
   const balance = all.income - all.expense - all.saving;
@@ -66,7 +69,30 @@ function Home() {
         </button>
       </div>
 
-      <section className="mx-3 mt-5 rounded-3xl bg-card p-5">
+      <section className="mx-3 mt-5 touch-pan-y rounded-3xl bg-card p-5"
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          didSwipe.current = false;
+          if (e.target instanceof Element && e.target.closest("a, button")) return;
+          swipeStart.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerUp={(e) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          if (!start || start.id !== e.pointerId) return;
+          const offset = swipeMonthOffset(e.clientX - start.x, e.clientY - start.y);
+          if (offset === 0) return;
+          didSwipe.current = true;
+          setMonth((current) => moveMonth(current, offset));
+        }}
+        onPointerCancel={() => { swipeStart.current = null; }}
+        onClickCapture={(e) => {
+          if (!didSwipe.current) return;
+          e.preventDefault();
+          e.stopPropagation();
+          didSwipe.current = false;
+        }}>
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Umumiy ko'rinish</h2>
           <Link to="/reports" className="flex items-center gap-1 text-sm font-semibold text-link"><PieChart className="h-4 w-4" /> Hisobotlar</Link>
@@ -106,7 +132,7 @@ function Home() {
       </div>
 
       {cats.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu oyda harajatlar yo'q</p>}
-      {picker && <MonthPicker value={month} onClose={() => setPicker(false)} onChange={setMonth} />}
+      {picker && <MonthPicker value={month} onClose={() => setPicker(false)} onChange={(value) => { if (!isFutureMonth(value)) setMonth(value); }} />}
       {sheet && <AddSheet initial={sheet} onClose={() => setSheet(null)} onSave={add} />}
     </div>
   );

@@ -7,7 +7,7 @@ import { byCategory, catColor, dayLabel, groupByDay, TYPE_STYLE } from "@/lib/tx
 import { PageHeader } from "@/components/PageHeader";
 
 export const Route = createFileRoute("/reports")({
-  head: () => ({ meta: [{ title: "Hisobotlar — Pulsar" }, { name: "description", content: "Harajatlar kategoriya bo'yicha taqsimoti." }] }),
+  head: () => ({ meta: [{ title: "Hisobotlar — Pulsar" }, { name: "description", content: "Harajatlar kategoriya bo'yicha taqsimoti." }, { property: "og:title", content: "Hisobotlar — Pulsar" }, { property: "og:description", content: "Harajatlar kategoriya bo'yicha taqsimoti." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Reports,
 });
 
