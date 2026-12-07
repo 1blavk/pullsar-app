@@ -30,3 +30,18 @@ export function groupByDay(txs: Tx[]) {
   [...txs].sort((a, b) => b.date.localeCompare(a.date)).forEach((x) => m.set(x.date, [...(m.get(x.date) ?? []), x]));
   return [...m.entries()];
 }
+
+export const CAT_COLOR: Record<string, string> = {
+  "Oziq-ovqat": "var(--income)", Transport: "var(--link)", "Uy-joy": "var(--saving)",
+  Kommunal: "var(--debt)", "Ko'ngilochar": "var(--expense)", Sayohat: "var(--chart-2)",
+  Xaridlar: "var(--chart-1)", Boshqa: "var(--muted-foreground)",
+};
+
+export const catColor = (c: string) => CAT_COLOR[c] ?? "var(--muted-foreground)";
+
+/** Expenses only, summed per category, biggest first. */
+export function byCategory(txs: Tx[]) {
+  const m = new Map<string, number>();
+  for (const t of txs) if (t.type === "expense") m.set(t.category, (m.get(t.category) ?? 0) + t.amount);
+  return [...m.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+}
