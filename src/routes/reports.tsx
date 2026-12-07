@@ -38,7 +38,7 @@ function Reports() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
               <Line type="linear" dataKey="chiqim" stroke="var(--expense)" strokeWidth={2} dot={false} />
               <Line type="linear" dataKey="kirim" stroke="var(--income)" strokeWidth={2} dot={false} />
             </LineChart>
