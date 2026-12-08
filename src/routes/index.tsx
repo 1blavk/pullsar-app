@@ -6,7 +6,7 @@ import { CAT_ICON } from "@/lib/tx-ui";
 import { AddSheet } from "@/components/AddSheet";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { swipeMonthOffset } from "@/lib/month-navigation";
-import { isFuturePeriod, movePeriod, periodBounds, periodLabel, useTimePeriod } from "@/lib/time-period";
+import { isFuturePeriod, movePeriod, transactionsForPeriod, periodLabel, useTimePeriod } from "@/lib/time-period";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -18,15 +18,13 @@ function Home() {
   const { txs, add } = useTransactions();
   const [hidden, setHidden] = useState(false);
   const [sheet, setSheet] = useState<TxType | null>(null);
-  const { period } = useTimePeriod();
-  const [date, setDate] = useState(() => new Date());
+  const { period, date, setDate } = useTimePeriod();
   const [picker, setPicker] = useState(false);
   const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
   const didSwipe = useRef(false);
-  const { start, end } = periodBounds(date, period);
   const all = totals(txs);
   const balance = all.income - all.expense - all.saving;
-  const monthTxs = useMemo(() => txs.filter((x) => x.date >= start && x.date < end), [txs, start, end]);
+  const monthTxs = useMemo(() => transactionsForPeriod(txs, date, period), [txs, date, period]);
   const t = totals(monthTxs);
   const cats = useMemo(() => {
     const m = new Map<string, number>();

@@ -5,6 +5,7 @@ import { ShieldAlert, Sparkles, TrendingUp } from "lucide-react";
 import { useTransactions, fmt } from "@/lib/store";
 import { byCategory, catColor, dayLabel, groupByDay, TYPE_STYLE } from "@/lib/tx-ui";
 import { PageHeader } from "@/components/PageHeader";
+import { PERIODS, periodLabel, transactionsForPeriod, useTimePeriod } from "@/lib/time-period";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({ meta: [{ title: "Hisobotlar — Pulsar" }, { name: "description", content: "Harajatlar kategoriya bo'yicha taqsimoti." }, { property: "og:title", content: "Hisobotlar — Pulsar" }, { property: "og:description", content: "Harajatlar kategoriya bo'yicha taqsimoti." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -15,17 +16,20 @@ const MANDATORY = ["Uy-joy", "Kommunal", "Transport", "Oziq-ovqat"];
 
 function Reports() {
   const { txs } = useTransactions();
-  const exp = txs.filter((t) => t.type === "expense");
+  const { period, date } = useTimePeriod();
+  const periodTxs = useMemo(() => transactionsForPeriod(txs, date, period), [txs, date, period]);
+  const exp = periodTxs.filter((t) => t.type === "expense");
   const mandatory = exp.filter((t) => MANDATORY.includes(t.category)).reduce((a, t) => a + t.amount, 0);
   const wants = exp.reduce((a, t) => a + t.amount, 0) - mandatory;
-  const growth = txs.filter((t) => t.type === "saving").reduce((a, t) => a + t.amount, 0);
-  const groups = useMemo(() => groupByDay(txs), [txs]);
-  const cats = useMemo(() => byCategory(txs), [txs]);
+  const growth = periodTxs.filter((t) => t.type === "saving").reduce((a, t) => a + t.amount, 0);
+  const groups = useMemo(() => groupByDay(periodTxs), [periodTxs]);
+  const cats = useMemo(() => byCategory(periodTxs), [periodTxs]);
   const catTotal = cats.reduce((a, c) => a + c.value, 0);
 
   return (
     <div className="mx-auto min-h-screen max-w-md bg-muted pb-10">
       <PageHeader title="Hisobotlar" />
+      <p className="mx-5 mt-4 text-center text-sm text-muted-foreground">{PERIODS[period]} · {periodLabel(date, period)}</p>
       <section className="mx-3 mt-4 rounded-3xl bg-card p-4">
         <h2 className="font-semibold">Kategoriyalar bo'yicha</h2>
         <p className="text-sm text-muted-foreground">Harajatlar taqsimoti</p>
