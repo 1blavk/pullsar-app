@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { Settings, Eye, EyeOff, ScanLine, ArrowDown, ArrowUp, ArrowUpDown, Calendar, PieChart, TrendingUp, Package } from "lucide-react";
-import { useTransactions, totals, fmt, MONTHS, type TxType } from "@/lib/store";
+import { useTransactions, totals, fmt, type TxType } from "@/lib/store";
 import { CAT_ICON } from "@/lib/tx-ui";
 import { AddSheet } from "@/components/AddSheet";
-import { MonthPicker } from "@/components/MonthPicker";
-import { isFutureMonth, moveMonth, swipeMonthOffset } from "@/lib/month-navigation";
+import { PeriodPicker } from "@/components/PeriodPicker";
+import { swipeMonthOffset } from "@/lib/month-navigation";
+import { isFuturePeriod, movePeriod, periodBounds, periodLabel, useTimePeriod } from "@/lib/time-period";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Pulsar — Pul hisobchisi" }, { name: "description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }, { property: "og:title", content: "Pulsar — Pul hisobchisi" }, { property: "og:description", content: "Pulsar: kirim va chiqimlaringizni kuzating." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -16,15 +18,15 @@ function Home() {
   const { txs, add } = useTransactions();
   const [hidden, setHidden] = useState(false);
   const [sheet, setSheet] = useState<TxType | null>(null);
-  const now = new Date();
-  const [month, setMonth] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const { period } = useTimePeriod();
+  const [date, setDate] = useState(() => new Date());
   const [picker, setPicker] = useState(false);
   const swipeStart = useRef<{ x: number; y: number; id: number } | null>(null);
   const didSwipe = useRef(false);
-  const monthKey = `${month.y}-${String(month.m + 1).padStart(2, "0")}`;
+  const { start, end } = periodBounds(date, period);
   const all = totals(txs);
   const balance = all.income - all.expense - all.saving;
-  const monthTxs = useMemo(() => txs.filter((x) => x.date.startsWith(monthKey)), [txs, monthKey]);
+  const monthTxs = useMemo(() => txs.filter((x) => x.date >= start && x.date < end), [txs, start, end]);
   const t = totals(monthTxs);
   const cats = useMemo(() => {
     const m = new Map<string, number>();
@@ -64,9 +66,9 @@ function Home() {
       </header>
 
       <div className="-mt-4 flex justify-center">
-        <button onClick={() => setPicker(true)} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-md">
-          <Calendar className="h-4 w-4" /> {month.y}, {MONTHS[month.m]}
-        </button>
+        <Button onClick={() => setPicker(true)} className="mx-3 h-auto min-h-9 max-w-full whitespace-normal rounded-full px-5 py-2 text-sm font-medium shadow-md">
+          <Calendar className="h-4 w-4 shrink-0" /> {periodLabel(date, period)}
+        </Button>
       </div>
 
       <section className="mx-3 mt-5 touch-pan-y rounded-3xl bg-card p-5"
@@ -84,7 +86,7 @@ function Home() {
           const offset = swipeMonthOffset(e.clientX - start.x, e.clientY - start.y);
           if (offset === 0) return;
           didSwipe.current = true;
-          setMonth((current) => moveMonth(current, offset));
+          setDate((current) => movePeriod(current, period, offset));
         }}
         onPointerCancel={() => { swipeStart.current = null; }}
         onClickCapture={(e) => {
@@ -131,8 +133,8 @@ function Home() {
         })}
       </div>
 
-      {cats.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu oyda harajatlar yo'q</p>}
-      {picker && <MonthPicker value={month} onClose={() => setPicker(false)} onChange={(value) => { if (!isFutureMonth(value)) setMonth(value); }} />}
+      {cats.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Bu davrda harajatlar yo'q</p>}
+      {picker && <PeriodPicker value={date} period={period} onClose={() => setPicker(false)} onChange={(value) => { if (!isFuturePeriod(value, period)) setDate(value); }} />}
       {sheet && <AddSheet initial={sheet} onClose={() => setSheet(null)} onSave={add} />}
     </div>
   );

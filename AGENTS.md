@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep month boundaries and swipe interpretation in the shared browser-safe month-navigation module so the overview and month picker enforce the same current-month limit.
+- Keep daily, Monday-based weekly and yearly range calculations in the browser-safe time-period module, delegating monthly movement to month-navigation; store the reporting-period selection as a device display preference so settings and the home overview stay consistent without changing transaction persistence.

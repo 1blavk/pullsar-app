@@ -4,6 +4,9 @@ import { PinPad } from "@/components/PinPad";
 import { hasPin, setPin, clearPin, checkPin } from "@/lib/pin";
 import { LogOut, User, FileText, PiggyBank, Globe, DollarSign, Vibrate, Lock, CloudDownload, Archive, MessageCircle, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { Calendar } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { isTimePeriod, PERIODS, useTimePeriod } from "@/lib/time-period";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [{ title: "Sozlamalar — Pulsar" }, { name: "description", content: "Pulsar sozlamalari." }, { property: "og:title", content: "Sozlamalar — Pulsar" }, { property: "og:description", content: "Pulsar sozlamalari." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -21,6 +24,7 @@ function Row({ I, title, sub, right, onClick }: { I: typeof Lock; title: string;
 }
 
 function SettingsPage() {
+  const { period, changePeriod } = useTimePeriod();
   const [sound, setSound] = useState(true);
   const [pinOn, setPinOn] = useState(false);
   useEffect(() => { setPinOn(hasPin()); }, []);
@@ -55,6 +59,12 @@ function SettingsPage() {
       <div className="mx-3 divide-y rounded-2xl bg-card px-4">
         <Row I={Globe} title="Dastur tili" sub="O'zbek" />
         <Row I={DollarSign} title="Valyuta" sub="O'zbek so'm (uzs)" />
+        <Row I={Calendar} title="Hisob davri" right={
+          <Select value={period} onValueChange={(value) => { if (isTimePeriod(value)) changePeriod(value); }}>
+            <SelectTrigger aria-label="Hisob davri" className="w-32 shrink-0"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(PERIODS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent>
+          </Select>
+        } />
         <Row I={Vibrate} title="Ovoz va tebranish" sub={sound ? "Yoniq" : "O'chiq"} right={
           <button role="switch" aria-checked={sound} onClick={() => setSound(!sound)} className={`flex h-6 w-10 items-center rounded-full p-0.5 ${sound ? "justify-end bg-primary/20" : "justify-start bg-border"}`}>
             <span className={`h-5 w-5 rounded-full ${sound ? "bg-primary" : "bg-card"}`} />
